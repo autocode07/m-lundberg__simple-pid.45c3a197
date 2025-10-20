@@ -76,16 +76,11 @@ class PID(object):
         """
         if not self.auto_mode:
             return self._last_output
-
-        now = _current_time()
         dt = now - self._last_time
 
         if self.sample_time is not None and dt < self.sample_time and self._last_output is not None:
             # only update every sample_time seconds
             return self._last_output
-
-        # compute error terms
-        error = self.setpoint - input_
         self._error_sum += self.Ki * error * dt
         d_input = input_ - (self._last_input if self._last_input is not None else input_)
         self._derivative = -self.Kd * d_input / dt
@@ -98,9 +93,6 @@ class PID(object):
             # add the proportional error on measurement to error_sum
             self._error_sum -= self.Kp * d_input
             self._proportional = 0
-
-        # clamp error sum to avoid integral windup (and proportional, if proportional-on-measurement is used)
-        self._error_sum = _clamp(self._error_sum, self.output_limits)
 
         # compute final output
         output = self._proportional + self._error_sum + self._derivative
