@@ -175,7 +175,7 @@ class PID(object):
         The current output limits as a 2-tuple: (lower, upper). See also the *output_limts* parameter in
         :meth:`PID.__init__`.
         """
-        return self._min_output, self._max_output
+        return self._output_limits
 
     @output_limits.setter
     def output_limits(self, limits):
