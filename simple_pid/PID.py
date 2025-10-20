@@ -26,13 +26,8 @@ class PID(object):
     """
     A simple PID controller. No fuss.
     """
-    def __init__(self,
-                 Kp=1.0, Ki=0.0, Kd=0.0,
-                 setpoint=0,
-                 sample_time=0.01,
-                 output_limits=(None, None),
-                 auto_mode=True,
-                 proportional_on_measurement=False):
+    def __init__(self, Kp=1.0, Ki=0.0, Kd=0.0, setpoint=0, sample_time=0.01,
+                 output_limits=(None, None), auto_mode=True, proportional_on_measurement=False):
         """
         :param Kp: The value for the proportional gain Kp
         :param Ki: The value for the integral gain Ki
@@ -52,21 +47,32 @@ class PID(object):
                                             rather than on the error (which is the traditional way). Using
                                             proportional-on-measurement avoids overshoot for some types of systems.
         """
-        self.Kp, self.Ki, self.Kd = Kp, Ki, Kd
+        # Store PID gains
+        self.Kp = Kp
+        self.Ki = Ki
+        self.Kd = Kd
+    
+        # Store setpoint
         self.setpoint = setpoint
+    
+        # Store sample time
         self.sample_time = sample_time
-
-        self._min_output, self._max_output = output_limits
-        self._auto_mode = auto_mode
+    
+        # Store output limits
+        self.output_limits = output_limits
+    
+        # Store auto mode
+        self.auto_mode = auto_mode
+    
+        # Store proportional on measurement setting
         self.proportional_on_measurement = proportional_on_measurement
-
-        self._proportional = 0
-        self._error_sum = 0
-        self._derivative = 0
-
-        self._last_time = _current_time()
-        self._last_output = None
-        self._last_input = None
+    
+        # Initialize internal state variables
+        self._last_error = 0.0
+        self._last_input = 0.0
+        self._integral = 0.0
+        self._last_time = None
+        self._output = 0.0
 
     def __call__(self, input_):
         """
