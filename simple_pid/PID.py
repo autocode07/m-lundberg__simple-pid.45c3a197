@@ -74,43 +74,59 @@ class PID(object):
         passed since the last update. If no new output is calculated, return the previous output instead (or None if
         no value has been calculated yet).
         """
-        if not self.auto_mode:
+        if not self._auto_mode:
             return self._last_output
-
+    
         now = _current_time()
         dt = now - self._last_time
-
-        if self.sample_time is not None and dt < self.sample_time and self._last_output is not None:
-            # only update every sample_time seconds
+    
+        # Check if sample time has passed
+        if self.sample_time is not None and dt < self.sample_time:
             return self._last_output
-
-        # compute error terms
+    
+        # Calculate error
         error = self.setpoint - input_
-        self._error_sum += self.Ki * error * dt
-        d_input = input_ - (self._last_input if self._last_input is not None else input_)
-        self._derivative = -self.Kd * d_input / dt
-
-        # compute the proportional term
-        if not self.proportional_on_measurement:
-            # regular proportional-on-error, simply set the proportional term
-            self._proportional = self.Kp * error
+    
+        # Calculate proportional term
+        if self.proportional_on_measurement:
+            # Proportional on measurement: use negative change in input
+            if self._last_input is not None:
+                self._proportional = -self.Kp * (input_ - self._last_input)
+            else:
+                self._proportional = 0
         else:
-            # add the proportional error on measurement to error_sum
-            self._error_sum -= self.Kp * d_input
-            self._proportional = 0
-
-        # clamp error sum to avoid integral windup (and proportional, if proportional-on-measurement is used)
-        self._error_sum = _clamp(self._error_sum, self.output_limits)
-
-        # compute final output
-        output = self._proportional + self._error_sum + self._derivative
+            # Traditional: proportional on error
+            self._proportional = self.Kp * error
+    
+        # Calculate integral term (only if we have a time delta)
+        if dt > 0:
+            self._error_sum += error * dt
+            # Clamp integral term to prevent windup
+            self._error_sum = _clamp(self._error_sum, self.output_limits)
+    
+        # Calculate derivative term
+        if self._last_input is not None and dt > 0:
+            if self.proportional_on_measurement:
+                # Derivative on measurement: use negative rate of change of input
+                self._derivative = -self.Kd * (input_ - self._last_input) / dt
+            else:
+                # Traditional: derivative on error
+                last_error = self.setpoint - self._last_input
+                self._derivative = self.Kd * (error - last_error) / dt
+        else:
+            self._derivative = 0
+    
+        # Calculate output
+        output = self._proportional + self.Ki * self._error_sum + self._derivative
+    
+        # Apply output limits
         output = _clamp(output, self.output_limits)
-
-        # keep track of state
-        self._last_output = output
+    
+        # Store values for next iteration
         self._last_input = input_
+        self._last_output = output
         self._last_time = now
-
+    
         return output
 
     @property
@@ -130,7 +146,8 @@ class PID(object):
     @tunings.setter
     def tunings(self, tunings):
         """Setter for the PID tunings"""
-        self.Kp, self.Ki, self.Kd = tunings
+        """TODO: Implement this function"""
+        pass
 
     @property
     def auto_mode(self):
